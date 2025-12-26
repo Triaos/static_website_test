@@ -10,6 +10,14 @@ document.addEventListener("DOMContentLoaded", function() {
         return;
     }
 
+    // --- 1. 禁用原生丑陋的水印和顶部条 ---
+    // LiteGraph 通常在 drawTopWidgets 里画那个路径
+    // 我们直接把这个函数覆盖为空函数，它就闭嘴了
+    LiteGraph.LGraphCanvas.prototype.drawTopWidgets = function() {};
+    
+    // 同时也把左上角的 FPS 和 Info 关掉，画面更干净
+    // 这里的 canvas 是我们后面 new 出来的实例
+
     // 1. 初始化图对象 (Graph)
     // 这是数据层，存储所有的节点信息和连接关系
     graph = new LiteGraph.LGraph();
@@ -18,6 +26,9 @@ document.addEventListener("DOMContentLoaded", function() {
     // 这是视图层，负责把 Graph 画在 HTML 的 canvas 元素上
     // 参数1: canvas元素的ID, 参数2: 关联的 graph 对象
     canvas = new LiteGraph.LGraphCanvas("#mycanvas", graph);
+
+    // 禁用左下角 Info 渲染
+    canvas.show_info = false;
 
     // 3. 设置画布占满全屏
     canvas.resize(); 
@@ -63,6 +74,12 @@ document.addEventListener("DOMContentLoaded", function() {
     graph.start();
 
     console.log("编辑器已启动...");
+
+    // 把它挂载到 window 或外部作用域以便 updateBreadcrumbs 调用
+    window.canvas = canvas; 
+    
+    // 初始化一次
+    updateBreadcrumbs();
 });
 
 // ==========================================
@@ -139,3 +156,135 @@ document.addEventListener("keydown", function(e) {
         saveGraph();        // 触发我们的保存函数
     }
 });
+
+
+// ==========================================
+//  更稳健的面包屑导航逻辑
+// ==========================================
+
+function updateBreadcrumbs() {
+    var container = document.getElementById("breadcrumbs");
+    if (!container) return;
+    container.innerHTML = ""; 
+
+    // 1. 安全获取 Stack
+    // 优先取 _graph_stack (私有字段)，取不到则给空数组
+    // 使用 ?. 操作符防止 canvas 未定义 (虽然不太可能)
+    var stack = (canvas && canvas._graph_stack) ? canvas._graph_stack : [];
+
+    // 辅助函数：创建节点
+    function createCrumb(title, isCurrent, callback) {
+        // 容器
+        var div = document.createElement("div");
+        div.className = "crumb-item" + (isCurrent ? " current" : "");
+        
+        // 核心：设置 title 属性，鼠标悬停时浏览器原生显示完整名称
+        div.title = title; 
+
+        // 文字
+        var span = document.createElement("span");
+        span.className = "crumb-text";
+        span.innerText = title;
+        div.appendChild(span);
+
+        if (!isCurrent && callback) {
+            div.onclick = callback;
+        }
+        return div;
+    }
+
+
+    // 2.1 情况: 处在根节点
+    // _graph_stack 为空，显示 "Main" 为当前
+    var goRoot = function() {
+        canvas.closeSubgraph(); 
+        while(canvas._graph_stack && canvas._graph_stack.length > 0) {
+            canvas.closeSubgraph();
+        }
+        updateBreadcrumbs();
+    };
+    container.appendChild(createCrumb("Main", (stack.length === 0), goRoot));
+
+    if (stack.length === 0) {
+        
+        return;
+    } else {
+        // 2.2 情况: 处在子图中
+        // _graph_stack[0] 通常就是 Main 本身
+        // _graph_stack[stack.length - 1] 是当前子图的父节点
+        // 当前节点本身的名字需要去 canvas.graph._subgraph_node.title 获取
+        // 逻辑: 
+        //   - 直接从 i = 1 开始，读取 _graph_stack[i]._subgraph_node.title
+        //   - 处理完 i = [stack.length - 1] 后，跳出循环
+        //   - 最后从 canvas.graph._subgraph_node.title 获取当前节点标题
+
+        // 点击回调
+        var goBack = function(index) {
+            // console.log("跳转 闭包 创建", index);
+            return function() {
+                var stepsBack = stack.length - index;
+
+                // console.log("返回上级，关闭子图层级数:", stepsBack);
+
+                for(let k=0; k<stepsBack; k++) {
+                    canvas.closeSubgraph();
+                }
+                updateBreadcrumbs();
+            };
+        };
+
+        for (let i = 1; i < stack.length; i++) {
+            var step = stack[i];
+            
+            // 分隔符
+            var sep = document.createElement("div");
+            sep.className = "crumb-separator";
+            sep.innerText = ">";
+            container.appendChild(sep);
+
+            // 获取标题
+            var title = step._subgraph_node.title ? step._subgraph_node.title : "Subgraph";
+
+            container.appendChild(createCrumb(title, false, goBack(i) ));
+        }
+
+
+        // 跳出循环，处理最后一级[当前]层级
+        // 添加分隔符
+
+        // 跳出循环，处理最后一级[当前]层级
+        // 添加分隔符
+        var sep = document.createElement("span");
+        sep.className = "separator";
+        sep.innerText = ">";
+        container.appendChild(sep);
+
+        // 获取标题
+        var title = canvas.graph._subgraph_node.title ? canvas.graph._subgraph_node.title : "Subgraph";
+
+        container.appendChild(createCrumb(title, true, undefined) );
+    }
+}
+
+// Hook 逻辑保持不变，但为了稳健，最好加个检测
+if (LiteGraph.LGraphCanvas.prototype.openSubgraph) {
+    const originalOpenSubgraph = LiteGraph.LGraphCanvas.prototype.openSubgraph;
+    LiteGraph.LGraphCanvas.prototype.openSubgraph = function(graph) {
+        var result = originalOpenSubgraph.call(this, graph);
+        // 稍微延迟一下，确保内部状态已更新
+        setTimeout(updateBreadcrumbs, 10); 
+        return result;
+    };
+}
+
+if (LiteGraph.LGraphCanvas.prototype.closeSubgraph) {
+    const originalCloseSubgraph = LiteGraph.LGraphCanvas.prototype.closeSubgraph;
+    LiteGraph.LGraphCanvas.prototype.closeSubgraph = function(graph) {
+        var result = originalCloseSubgraph.call(this, graph);
+        setTimeout(updateBreadcrumbs, 10);
+        return result;
+    };
+}
+
+// 初始化调用
+setTimeout(updateBreadcrumbs, 100);

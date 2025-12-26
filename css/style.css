@@ -7,33 +7,102 @@ body, html {
     background-color: #222; /* 深色背景，护眼 */
 }
 
+/* 全局布局：Flex 纵向排列 */
+#app-container {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100vw;
+    background: #111;
+}
+
+/* 顶部栏：固定高度，深色背景 */
+#top-bar {
+    height: 40px;
+    background: #222;
+    border-bottom: 1px solid #333;
+    display: flex;
+    align-items: center; /* 垂直居中 */
+    padding: 0 10px;
+    justify-content: space-between; /* 左右撑开 */
+    flex-shrink: 0; /* 禁止被压缩 */
+}
+
+/* 画布容器：占据剩余空间 */
+#canvas-wrapper {
+    flex-grow: 1;
+    position: relative;
+    overflow: hidden;
+}
+
 #mycanvas {
     width: 100%;
     height: 100%;
-    display: block; /* 消除 canvas 底部的微小间隙 */
+    display: block;
 }
 
-#toolbar {
-    position: absolute;
-    top: 10px;
-    right: 10px; /* 放在右上角，类似 ComfyUI 的菜单位置 */
-    z-index: 10; /* 保证在 canvas 之上 */
-    background: rgba(0, 0, 0, 0.5); /* 半透明背景 */
-    padding: 5px;
+/* --- 面包屑核心样式 (iOS 风格) --- */
+
+#breadcrumbs {
+    display: flex;
+    align-items: center;
+    overflow: hidden; /* 超出部分隐藏 */
+    max-width: 70%;   /* 防止把右边的按钮挤没了 */
+    white-space: nowrap;
+}
+
+/* 每一级路径项 */
+.crumb-item {
+    display: flex;
+    align-items: center;
+    /* 关键：允许缩小，但不允许无限制缩小 */
+    flex-shrink: 1; 
+    min-width: 30px; /* 保证至少留个省略号的位置 */
+    overflow: hidden;
+    color: #aaa;
+    font-size: 14px;
+    cursor: pointer;
+    user-select: none;
+    transition: color 0.2s;
+}
+
+/* 路径文字部分 */
+.crumb-text {
+    /* 文字过长自动变省略号 (...) */
+    text-overflow: ellipsis;
+    overflow: hidden;
+    white-space: nowrap;
+}
+
+.crumb-item:hover {
+    color: #fff;
+    background-color: rgba(255,255,255,0.1);
     border-radius: 4px;
 }
 
-#toolbar button {
-    background: #444;
+/* 最后一级 (Current) */
+.crumb-item.current {
+    font-weight: bold;
     color: #eee;
-    border: 1px solid #666;
-    padding: 5px 12px;
-    margin-left: 5px;
-    cursor: pointer;
-    font-size: 14px;
-    border-radius: 3px;
+    cursor: default;
+    flex-shrink: 0; /* 当前层级通常比较重要，尽量不压缩 */
 }
 
-#toolbar button:hover {
-    background: #666;
+/* 分隔符 */
+.crumb-separator {
+    margin: 0 5px;
+    color: #555;
+    flex-shrink: 0; /* 分隔符不要被压缩 */
 }
+
+/* --- 工具栏微调 --- */
+#toolbar button {
+    background: #333;
+    color: #ddd;
+    border: 1px solid #555;
+    padding: 4px 10px;
+    font-size: 12px;
+    border-radius: 3px;
+    cursor: pointer;
+}
+#toolbar button:hover { background: #555; }

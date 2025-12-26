@@ -9,17 +9,24 @@
     <link rel="stylesheet" type="text/css" href="css/style.css">
 </head>
 <body>
+    <div id="app-container">
+    
+        <header id="top-bar">
+            <div id="breadcrumbs"></div>
+            
+            <div id="toolbar">
+                <button>💾 保存 JSON</button>
+                <button>📂 打开 JSON</button>
+            </div>
 
-    <canvas id="mycanvas"></canvas>
+            <input type="file" id="file-input" accept=".json" style="display:none" onchange="loadGraph(this)">
+        </header>
 
-    <div id="toolbar">
-        <button>💾 保存 JSON</button>
-        <button>📂 打开 JSON</button>
+        <div id="canvas-wrapper">
+            <canvas id="mycanvas"></canvas>
+        </div>
     </div>
 
-    <input type="file" id="file-input" accept=".json" style="display:none" onchange="loadGraph(this)">
-
-    
     <script src="https://cdn.jsdelivr.net/npm/litegraph.js/build/litegraph.js"></script>
     <script src="js/customNodes.js"></script>
     <script src="js/main.js"></script>
