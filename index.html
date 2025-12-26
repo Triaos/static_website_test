@@ -12,8 +12,16 @@
 
     <canvas id="mycanvas"></canvas>
 
-    <script src="https://cdn.jsdelivr.net/npm/litegraph.js/build/litegraph.js"></script>
+    <div id="toolbar">
+        <button>💾 保存 JSON</button>
+        <button>📂 打开 JSON</button>
+    </div>
+
+    <input type="file" id="file-input" accept=".json" style="display:none" onchange="loadGraph(this)">
+
     
+    <script src="https://cdn.jsdelivr.net/npm/litegraph.js/build/litegraph.js"></script>
+    <script src="js/customNodes.js"></script>
     <script src="js/main.js"></script>
 </body>
 </html>

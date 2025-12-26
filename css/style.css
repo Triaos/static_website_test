@@ -12,3 +12,28 @@ body, html {
     height: 100%;
     display: block; /* 消除 canvas 底部的微小间隙 */
 }
+
+#toolbar {
+    position: absolute;
+    top: 10px;
+    right: 10px; /* 放在右上角，类似 ComfyUI 的菜单位置 */
+    z-index: 10; /* 保证在 canvas 之上 */
+    background: rgba(0, 0, 0, 0.5); /* 半透明背景 */
+    padding: 5px;
+    border-radius: 4px;
+}
+
+#toolbar button {
+    background: #444;
+    color: #eee;
+    border: 1px solid #666;
+    padding: 5px 12px;
+    margin-left: 5px;
+    cursor: pointer;
+    font-size: 14px;
+    border-radius: 3px;
+}
+
+#toolbar button:hover {
+    background: #666;
+}
